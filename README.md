@@ -1,36 +1,40 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Indique e Ganhe
 
-## Getting Started
+Site de indicação: o usuário clica em "Quero indicar", preenche o próprio nome/número e o de dois amigos, e ao confirmar:
 
-First, run the development server:
+1. Os dados são salvos em um banco SQLite local (`data/app.db`).
+2. Três mensagens de WhatsApp são disparadas via [Uazapi](https://docs.uazapi.com/): uma de agradecimento/desconto para quem indicou, e uma para cada amigo com o link do site para eles também indicarem e desbloquearem o presente deles.
+
+## Como rodar
 
 ```bash
+npm install
+cp .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abra [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Configuração da Uazapi
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+No `.env.local`, preencha:
 
-## Learn More
+- `UAZAPI_BASE_URL`: URL da sua instância (ex: `https://sua-instancia.uazapi.com`)
+- `UAZAPI_TOKEN`: token da instância (enviado no header `token`)
+- `NEXT_PUBLIC_SITE_URL`: URL pública do site (usada no texto enviado aos amigos)
 
-To learn more about Next.js, take a look at the following resources:
+Sem essas variáveis, o formulário continua salvando os dados normalmente, mas o envio das mensagens falha (fica registrado por indicação em `referrer_message_status`, `friend1_message_status`, `friend2_message_status`).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Estrutura
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `app/page.tsx` — landing page com o botão "Quero indicar"
+- `components/ReferralCTA.tsx` / `components/ReferralModal.tsx` — botão + modal do formulário
+- `app/api/indicacoes/route.ts` — valida os dados, salva no banco e dispara as 3 mensagens
+- `lib/db.ts` — schema e acesso ao SQLite (better-sqlite3)
+- `lib/uazapi.ts` — cliente HTTP da Uazapi (`POST /send/text`)
+- `lib/messages.ts` — textos das mensagens enviadas
+- `lib/validation.ts` — validação/normalização de nome e telefone (formato BR, adiciona DDI 55 automaticamente)
 
-## Deploy on Vercel
+## Banco de dados
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+SQLite local em `data/app.db` (fora do controle de versão). Para produção em ambientes serverless (ex: Vercel), o arquivo não persiste entre deploys — nesse caso, migrar para um Postgres (ex: Supabase, Neon) é recomendado.
